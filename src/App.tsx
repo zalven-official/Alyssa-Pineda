@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useInView } from './useInView'
 import { Gallery } from './Gallery'
 import { Hearts } from './Hearts'
+import { Cake } from './Cake'
+import { Shell } from './Shell'
+import { fireConfetti } from './confetti'
 
 const MESSAGE = 'ILY ALYSSA HAPPY BIRTHDAY GOD BLESS'
 
@@ -28,20 +31,50 @@ const WISHES = [
 function Terminal({ children }: { children: React.ReactNode }) {
   const { ref, inView } = useInView<HTMLDivElement>(0.2)
   return (
-    <div
-      ref={ref}
-      className={`snap-start overflow-hidden rounded-xl border border-emerald-900/70 bg-black/60 shadow-2xl shadow-emerald-950/40 backdrop-blur transition-all duration-700 ease-out ${
-        inView ? 'translate-y-0 opacity-100' : 'translate-y-12 opacity-0'
-      }`}
-    >
-      <div className="flex items-center gap-1.5 border-b border-emerald-900/70 px-4 py-2 text-xs text-emerald-600">
-        <span className="size-2.5 rounded-full bg-rose-500/80" />
-        <span className="size-2.5 rounded-full bg-amber-400/80" />
-        <span className="size-2.5 rounded-full bg-emerald-500/80" />
-        <span className="ml-3">alyssa@birthday ~</span>
+    <section className="flex min-h-svh snap-start items-center py-8">
+      <div
+        ref={ref}
+        className={`w-full overflow-hidden rounded-xl border border-emerald-900/70 bg-black/60 shadow-2xl shadow-emerald-950/40 backdrop-blur transition-all duration-700 ease-out ${
+          inView ? 'translate-y-0 opacity-100' : 'translate-y-12 opacity-0'
+        }`}
+      >
+        <div className="flex items-center gap-1.5 border-b border-emerald-900/70 px-4 py-2 text-xs text-emerald-600">
+          <span className="size-2.5 rounded-full bg-rose-500/80" />
+          <span className="size-2.5 rounded-full bg-amber-400/80" />
+          <span className="size-2.5 rounded-full bg-emerald-500/80" />
+          <span className="ml-3">alyssa@birthday ~</span>
+        </div>
+        <div className="space-y-2 p-5 text-sm leading-relaxed sm:text-base">{children}</div>
       </div>
-      <div className="space-y-2 p-5 text-sm leading-relaxed sm:text-base">{children}</div>
-    </div>
+    </section>
+  )
+}
+
+function Boot() {
+  const full = useMemo(() => ['$ ./birthday --for alyssa', 'Loading birthday.exe... done', 'scroll down, there is more. and you can touch things.'], [])
+  const [typed, setTyped] = useState(0)
+  const total = full.join('\n').length
+  useEffect(() => {
+    if (typed >= total) return
+    const id = setTimeout(() => setTyped((n) => n + 1), 35)
+    return () => clearTimeout(id)
+  }, [typed, total])
+
+  let left = typed
+  const shown = full.map((l) => {
+    const part = l.slice(0, Math.max(0, left))
+    left -= l.length + 1
+    return part
+  })
+  const colors = ['text-emerald-600', 'text-emerald-400', 'text-amber-300']
+  return (
+    <>
+      {shown.map((s, i) => (
+        <p key={i} className={`min-h-6 ${colors[i]} ${typed < total && s && shown[i + 1] === '' ? 'cursor' : ''}`}>
+          {s}
+        </p>
+      ))}
+    </>
   )
 }
 
@@ -51,7 +84,13 @@ function BinaryHeadline() {
   return (
     <button
       type="button"
-      onClick={() => setRevealed((r) => !r)}
+      onClick={(e) => {
+        if (!revealed) {
+          const r = e.currentTarget.getBoundingClientRect()
+          fireConfetti(e.clientX || r.left + r.width / 2, e.clientY || r.top, 90)
+        }
+        setRevealed((r) => !r)
+      }}
       className="block w-full cursor-pointer text-left"
     >
       <p className="text-xs uppercase tracking-widest text-emerald-600">
@@ -201,14 +240,13 @@ function NeuralNet() {
 
 export default function App() {
   return (
-    <main className="relative min-h-screen overflow-hidden px-4 py-10 sm:py-16">
+    <main className="relative min-h-screen overflow-hidden px-4">
       <NeuralNet />
       <Rain />
       <Hearts />
-      <div className="relative mx-auto flex max-w-2xl flex-col gap-6">
+      <div className="relative mx-auto flex max-w-2xl flex-col">
         <Terminal>
-          <p className="text-emerald-600">$ ./birthday --for alyssa</p>
-          <p className="text-emerald-400">Loading birthday.exe... done</p>
+          <Boot />
         </Terminal>
 
         <Terminal>
@@ -256,7 +294,16 @@ export default function App() {
           <Gallery />
         </Terminal>
 
-        <p className="pb-4 text-center text-xs text-emerald-700">
+        <Terminal>
+          <Cake />
+        </Terminal>
+
+        <Terminal>
+          <p className="text-emerald-600">$ ssh alyssa@birthday</p>
+          <Shell />
+        </Terminal>
+
+        <p className="py-6 text-center text-xs text-emerald-700">
           built with love, zero <span className="text-amber-300">undefined</span>
         </p>
       </div>
